@@ -32,3 +32,21 @@ This BASH shell script searches the Linux journalctl logs. Everything is hard co
 
 messages-log-search.sh
 This BASH shell script searches the Linux messages log file. Everything is hard coded.
+
+chrony.conf
+This is an AI generated list of all chrony.conf options. An example of serving time is included in the example.
+
+ntp.conf
+This is an AI generated list of all ntp.conf options. An example of serving time is included in the example.
+
+powershell-all-domain-gpo-default.txt
+This is an untested PowerShell script to reset all Domain GPO to Windows default.
+
+powershell-all-local-gpo-default.txt
+This is an untested PowerShell script to reset all Local GPO to Windows default.
+
+powershell-selected-gpo-backup.txt
+This is an untested PowerShell script to list all Domain GPO and backup the selected GPO.
+
+powershell-selected-gpo-restore.txt
+This is an untested PowerShell script to restore a Domain GPO from backup.
