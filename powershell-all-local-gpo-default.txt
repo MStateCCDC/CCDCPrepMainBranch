@@ -1,0 +1,16 @@
+# This resets all local group polices to default
+# Powershell 5
+# Gemini
+# Preuss 11/13/2026
+
+# 1. Delete the local machine and user policy folders
+Remove-Item -Path "$env:WINDIR\System32\GroupPolicy" -Recurse -Force -ErrorAction SilentlyContinue
+Remove-Item -Path "$env:WINDIR\System32\GroupPolicyUsers" -Recurse -Force -ErrorAction SilentlyContinue
+
+# 2. Force Windows to rebuild clean default policy files
+gpupdate /force
+
+
+# Note: If you also want to reset local security policies (secpol.msc, such as password policies and user rights assignments), run
+secedit /configure /cfg "$env:WINDIR\inf\defltbase.inf" /db defltbase.sdb /verbose
+#followed by a reboot.

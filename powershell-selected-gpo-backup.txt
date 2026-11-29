@@ -1,0 +1,64 @@
+<#
+.SYNOPSIS
+    Lists all domain Group Policies and creates a backup of a selected GPO.
+.NOTES
+    Compatible with Windows PowerShell 5.1. Requires RSAT Group Policy Management features.
+ Gemini
+ Preuss 11/13/2026
+#>
+
+# Ensure the Group Policy module is available and loaded
+try {
+    Import-Module GroupPolicy -ErrorAction Stop
+}
+catch {
+    Write-Error "The Group Policy module could not be loaded. Ensure RSAT Group Policy Management is installed."
+    exit 1
+}
+
+Write-Host "==================================================" -ForegroundColor Cyan
+Write-Host "          DOMAIN GROUP POLICIES                   " -ForegroundColor Cyan
+Write-Host "==================================================" -ForegroundColor Cyan
+
+# 1. List all Group Policies
+$gpos = Get-GPO -All
+$gpos | Select-Object DisplayName, Id, Owner, ModificationTime | Format-Table -AutoSize
+
+Write-Host "`n--------------------------------------------------" -ForegroundColor Cyan
+
+# 2. Request the name of the GPO to backup
+$gpoName = Read-Host "Enter the exact Display Name of the Group Policy you want to backup"
+
+# Validate that the GPO exists
+$targetGpo = Get-GPO -Name $gpoName -ErrorAction SilentlyContinue
+if ($null -eq $targetGpo) {
+    Write-Error "Group Policy '$gpoName' was not found in the domain."
+    exit 1
+}
+
+# 3. Request backup location and backup the GPO
+$backupPath = Read-Host "Enter the destination directory path for the backup (e.g., C:\GPOBackups)"
+
+# Check and create the destination directory if it doesn't exist
+if (-not (Test-Path -Path $backupPath)) {
+    try {
+        New-Item -Path $backupPath -ItemType Directory -Force | Out-Null
+        Write-Host "Created directory: $backupPath" -ForegroundColor Green
+    }
+    catch {
+        Write-Error "Failed to create directory '$backupPath': $_"
+        exit 1
+    }
+}
+
+$comment = Read-Host "Enter an optional comment for this backup (or press Enter to skip)"
+
+Write-Host "Backing up GPO '$gpoName'..." -ForegroundColor Yellow
+try {
+    $backupResult = Backup-GPO -Name $gpoName -Path $backupPath -Comment $comment -ErrorAction Stop
+    Write-Host "Success! GPO backed up to: $($backupResult.BackupDirectory)" -ForegroundColor Green
+    Write-Host "Backup ID: $($backupResult.BackupId)" -ForegroundColor Gray
+}
+catch {
+    Write-Error "An error occurred during the backup process: $_"
+}

@@ -1,0 +1,26 @@
+# This resets the domain gpo to default
+# Powershell 5
+# Gemini
+# Preuss 11/13/2026
+
+# This is really a DOS or cli command.
+dcgpofix /target:Both
+
+# This removes custom GPO
+# Powershell 5
+Import-Module GroupPolicy
+
+# Well-known static GUIDs for the two built-in default GPOs
+$defaultDomainGpoId = "31B2F340-016D-11D2-945F-00C04FB984F9"
+$defaultDcGpoId     = "6AC1786C-016F-11D2-945F-00C04FB984F9"
+
+# Find all custom GPOs
+$customGpos = Get-GPO -All | Where-Object {
+    $_.Id -ne $defaultDomainGpoId -and $_.Id -ne $defaultDcGpoId
+}
+
+# Preview what will be deleted
+$customGpos | Select-Object DisplayName, Id | Format-Table -AutoSize
+
+# Uncomment the line below to actually delete all custom GPOs:
+# $customGpos | Remove-GPO -Confirm:$false

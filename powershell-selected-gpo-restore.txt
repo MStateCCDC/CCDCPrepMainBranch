@@ -1,0 +1,75 @@
+<#
+.SYNOPSIS
+    Lists available Group Policy backups from a directory and restores a selected backup.
+.NOTES
+    Compatible with Windows PowerShell 5.1. Requires RSAT Group Policy Management features.
+#>
+
+# Ensure the Group Policy module is loaded
+try {
+    Import-Module GroupPolicy -ErrorAction Stop
+}
+catch {
+    Write-Error "The Group Policy module could not be loaded. Ensure RSAT Group Policy Management is installed."
+    exit 1
+}
+
+Write-Host "==================================================" -ForegroundColor Cyan
+Write-Host "         GROUP POLICY BACKUP MANAGER              " -ForegroundColor Cyan
+Write-Host "==================================================" -ForegroundColor Cyan
+
+# Request backup path
+$backupPath = Read-Host "Enter the path where your GPO backups are stored (e.g., C:\GPOBackups)"
+
+if (-not (Test-Path -Path $backupPath)) {
+    Write-Error "The specified path '$backupPath' does not exist."
+    exit 1
+}
+
+# 1. List GPO backups
+Write-Host "`nScanning backups in: $backupPath" -ForegroundColor Cyan
+try {
+    $backups = Get-GPOBackup -Path $backupPath -ErrorAction Stop
+}
+catch {
+    Write-Error "No valid GPO backups found in the specified directory: $_"
+    exit 1
+}
+
+if ($null -eq $backups) {
+    Write-Warning "No GPO backups were found in $backupPath."
+    exit 0
+}
+
+# Display available backups in a table
+$backups | Select-Object DisplayName, Id, BackupId, CreationTime, Comment | Format-Table -AutoSize
+
+Write-Host "--------------------------------------------------" -ForegroundColor Cyan
+
+# 2. Request the GPO Display Name to restore
+$gpoDisplayName = Read-Host "Enter the Display Name of the GPO you wish to restore"
+
+# Verify that a backup exists for this Display Name in the repository
+$matchingBackups = $backups | Where-Object { $_.DisplayName -eq $gpoDisplayName }
+if ($null -eq $matchingBackups) {
+    Write-Error "No backups found for GPO '$gpoDisplayName' in path $backupPath."
+    exit 1
+}
+
+# Confirmation prompt before overriding/restoring
+$confirmation = Read-Host "WARNING: Restoring will overwrite the current live GPO settings for '$gpoDisplayName'. Do you want to proceed? (Y/N)"
+if ($confirmation -ne 'Y') {
+    Write-Host "Restoration cancelled by user." -ForegroundColor Yellow
+    exit 0
+}
+
+# 3. Restore the GPO
+Write-Host "Restoring GPO '$gpoDisplayName' from $backupPath..." -ForegroundColor Yellow
+try {
+    # Restore-GPO uses the -Name parameter along with the backup -Path to locate the latest backup set for that GPO
+    Restore-GPO -Name $gpoDisplayName -Path $backupPath -ErrorAction Stop
+    Write-Host "GPO '$gpoDisplayName' restored successfully!" -ForegroundColor Green
+}
+catch {
+    Write-Error "Failed to restore GPO: $_"
+}
